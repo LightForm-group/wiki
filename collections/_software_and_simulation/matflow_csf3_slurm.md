@@ -48,7 +48,7 @@ matflow --version
 
 MatFlow 0.6.0a11 and later work with the current DefDAP (1.x). Earlier 0.6 versions need `defdap==0.93.6` for the EBSD demos.
 
-Tested versions: TESTED_VERSIONS
+Tested versions: matflow 0.6.0a11, hpcflow 0.5.0, damask 3.1.0, damask-parse 0.6.2, DefDAP 1.3.1, formable 0.1.22, numpy 1.26.4 (Python 3.12.7).
 
 ## 3. Configure MatFlow for the CSF3
 
@@ -56,7 +56,7 @@ Tested versions: TESTED_VERSIONS
 matflow config import --remote manchester-CSF3.yaml
 ```
 
-This sets Slurm as the scheduler, the `serial` partition and a 10-minute default `--time`. Ten minutes is too short for most DAMASK runs, so set `--time` in your workflows (step 6).
+This sets Slurm as the scheduler and a 30-minute default `--time`. MatFlow picks the partition from the number of cores a task asks for (`serial` for 1, `multicore_small` for 2–40, `multicore` for 41–168), so you do not need to set it. Thirty minutes is too short for many DAMASK runs, so set `--time` in your workflows (step 6).
 
 ## 4. Set up the Python environments
 
@@ -128,20 +128,22 @@ source ~/.matflow/matflow-env/bin/activate
 matflow demo-workflow copy tension_DAMASK_Al .
 ```
 
-Edit `tension_DAMASK_Al.yaml` so the DAMASK task asks for the version you set up, enough time, and (for option A) several cores:
+Edit `tension_DAMASK_Al.yaml` and add a `resources` block to the `simulate_VE_loading_damask` task, so it asks for the version you set up, enough time and (for option A) several cores:
 
 ```yaml
-resources:
-  any:
-    environments:
-      damask_env:
-        version: "3.0.2"        # or 3.0.0-alpha7 for option B
-  main:
-    num_cores: 4                # 1 for option B
-    scheduler_args:
-      directives:
-        --partition: multicore  # serial for 1 core
-        --time: "01:00:00"
+  - schema: simulate_VE_loading_damask
+    resources:
+      any:
+        environments:
+          damask_env:
+            version: "3.0.2"    # or 3.0.0-alpha7 for option B
+      main:
+        num_cores: 4            # 1 for option B
+        scheduler_args:
+          directives:
+            --time: "01:00:00"
+    inputs:
+      ...
 ```
 
 The workflow must name the version even if you configured only one `damask_env`. Then submit:
@@ -151,12 +153,12 @@ matflow go tension_DAMASK_Al.yaml
 squeue --me
 ```
 
-With option A on 4 cores the whole workflow took about 16 minutes; with option B on 1 core, about 35 minutes.
+With option A on 4 cores the whole workflow took about 18 minutes from `matflow go`, queueing included (14 minutes of it in DAMASK). With option B on 1 core it took about 35 minutes (tested with an earlier 0.6 alpha).
 
 ## Common problems
 
 - **`undefined symbol: h5global_mp_h5p_dataset_create_f_`.** Slurm copies your login shell's environment into each job. If the Anaconda module was loaded when you submitted, its HDF5 library is picked up by DAMASK and it fails. Submit with only the venv active, and keep `module purge` at the start of the DAMASK setup.
 - **DAMASK uses only one core.** Only an `mpirun` instance, as in option A, runs DAMASK in parallel. Also, DAMASK splits the model along z, so the number of cores must not exceed the number of cells in z; keeping z a multiple of the core count is safest.
-- **The job is killed after 10 minutes.** That is the default `--time` from step 3. Set `--time` in the workflow.
+- **The job is killed after 30 minutes.** That is the default `--time` from step 3. Set `--time` in the workflow.
 - **numpy 2.x after installing a package.** Reinstall with the constraints file: `pip install -c ~/.matflow/pip-constraints.txt "numpy==1.26.4"`.
 - **`'Map' object has no attribute 'phaseArray'`** in an EBSD task. Your MatFlow is older than 0.6.0a11 and needs `defdap==0.93.6`; see step 2.
