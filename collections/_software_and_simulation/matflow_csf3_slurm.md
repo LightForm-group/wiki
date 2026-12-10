@@ -74,9 +74,7 @@ python -c "import damask, damask_parse, defdap, formable; print('ok')"
 
 Add a `damask_env` entry by hand to the end of `~/.matflow/configured_envs.yaml`. `matflow env setup damask` writes a command that does not work on the CSF3.
 
-### Option A: native DAMASK 3.0.2 (group members, recommended)
-
-The Lightform group modules include a native DAMASK 3.0.2 build that runs with the cluster's Open MPI, so it can use several cores. It is only readable by group members.
+This uses the native DAMASK 3.0.2 build in the Lightform group modules. It runs with the cluster's Open MPI, so it can use several cores, and it is only readable by group members.
 
 ```yaml
 - name: damask_env
@@ -99,26 +97,6 @@ The Lightform group modules include a native DAMASK 3.0.2 build that runs with t
 
 The `module purge` matters; see [Common problems](#common-problems).
 
-### Option B: the central container (anyone, 1 core only)
-
-The central module `apps/singularity/damask/3.0.0-alpha` is really DAMASK 3.0.0-alpha6. Its MPI does not work under Slurm, so it runs on 1 core only.
-
-```yaml
-- name: damask_env
-  specifiers:
-    version: 3.0.0-alpha7
-  setup: |
-    IMG_PATH=/opt/apps/apps/singularity/damask/3.0.0-alpha/damask3.0.0-alpha.simg
-  executables:
-    - label: damask_grid
-      instances:
-        - parallel_mode:
-          command: singularity exec --cleanenv --bind /scratch,/mnt --env OMP_NUM_THREADS=$MATFLOW_RUN_NUM_THREADS "$IMG_PATH" DAMASK_grid
-          num_cores: {start: 1, stop: 1, step: 1}
-```
-
-The `3.0.0-alpha7` label is deliberate. MatFlow uses the old DAMASK command line (`--load` and `--geom` only), which this image needs, only when the version is exactly `3.0.0-alpha7`. Any other label gives the newer command line, which the image rejects.
-
 ## 6. Run a demo
 
 Submit from a shell with only the venv active. Do not load the Anaconda module.
@@ -128,7 +106,7 @@ source ~/.matflow/matflow-env/bin/activate
 matflow demo-workflow copy tension_DAMASK_Al .
 ```
 
-Edit `tension_DAMASK_Al.yaml` and add a `resources` block to the `simulate_VE_loading_damask` task, so it asks for the version you set up, enough time and (for option A) several cores:
+Edit `tension_DAMASK_Al.yaml` and add a `resources` block to the `simulate_VE_loading_damask` task, so it asks for the version you set up, enough time and several cores:
 
 ```yaml
   - schema: simulate_VE_loading_damask
@@ -136,9 +114,9 @@ Edit `tension_DAMASK_Al.yaml` and add a `resources` block to the `simulate_VE_lo
       any:
         environments:
           damask_env:
-            version: "3.0.2"    # or 3.0.0-alpha7 for option B
+            version: "3.0.2"
       main:
-        num_cores: 4            # 1 for option B
+        num_cores: 4
         scheduler_args:
           directives:
             --time: "01:00:00"
@@ -153,12 +131,12 @@ matflow go tension_DAMASK_Al.yaml
 squeue --me
 ```
 
-With option A on 4 cores the whole workflow took about 18 minutes from `matflow go`, queueing included (14 minutes of it in DAMASK). With option B on 1 core it took about 35 minutes (tested with an earlier 0.6 alpha).
+On 4 cores the whole workflow took about 18 minutes from `matflow go`, queueing included (14 minutes of it in DAMASK).
 
 ## Common problems
 
 - **`undefined symbol: h5global_mp_h5p_dataset_create_f_`.** Slurm copies your login shell's environment into each job. If the Anaconda module was loaded when you submitted, its HDF5 library is picked up by DAMASK and it fails. Submit with only the venv active, and keep `module purge` at the start of the DAMASK setup.
-- **DAMASK uses only one core.** Only an `mpirun` instance, as in option A, runs DAMASK in parallel. Also, DAMASK splits the model along z, so the number of cores must not exceed the number of cells in z; keeping z a multiple of the core count is safest.
+- **DAMASK uses only one core.** Only an `mpirun` instance, as in step 5, runs DAMASK in parallel. Also, DAMASK splits the model along z, so the number of cores must not exceed the number of cells in z; keeping z a multiple of the core count is safest.
 - **The job is killed after 30 minutes.** That is the default `--time` from step 3. Set `--time` in the workflow.
 - **numpy 2.x after installing a package.** Reinstall with the constraints file: `pip install -c ~/.matflow/pip-constraints.txt "numpy==1.26.4"`.
 - **`'Map' object has no attribute 'phaseArray'`** in an EBSD task. Your MatFlow is older than 0.6.0a11 and needs `defdap==0.93.6`; see step 2.
