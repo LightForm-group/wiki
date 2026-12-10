@@ -10,6 +10,8 @@ published: true
 subcollection: DAMASK
 ---
 
+> **Out of date (December 2026):** this page is for running DAMASK through MatFlow 0.3 or by hand and the old SGE scheduler. The CSF3 now uses Slurm. For MatFlow 0.6 with DAMASK on Slurm, see [MatFlow 0.6 on the CSF3 (Slurm)](/wiki/software_and_simulation/matflow-csf3-slurm).
+
 The HDF5-compatible version of DAMASK (v3.0.0) should now be working on the CSF. We have installed it in the group RDS space (`/mnt/eps01-rds/jf01-home01/shared/DAMASK-master`). More information about DAMASK, including detail about input and output files etc. may be found at [damask.mpie.de](https://damask.mpie.de).
 
 Not familiar with Manchester University's Computational Shared Facility 3 (CSF3)? You can find more info on how to navigate directories and run computational jobs here: [ri.itservices.manchester.ac.uk/csf3/](http://ri.itservices.manchester.ac.uk/csf3/)

@@ -10,6 +10,8 @@ published: true
 subcollection: MatFlow
 ---
 
+> **Out of date (December 2026):** this page is for MatFlow 0.3 (`matflow-new`) and the old SGE scheduler. The CSF3 now uses Slurm. For MatFlow 0.6 with DAMASK on Slurm, see [MatFlow 0.6 on the CSF3 (Slurm)](/wiki/software_and_simulation/matflow-csf3-slurm).
+
 This page details how to install Matflow (https://docs.matflow.io) using centrally installed packages on the CSF3. 
 
 # Quickstart
