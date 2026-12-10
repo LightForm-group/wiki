@@ -124,7 +124,7 @@ Edit `tension_DAMASK_Al.yaml` and add a `resources` block to the `simulate_VE_lo
       ...
 ```
 
-The workflow must name the version even if you configured only one `damask_env`. Then submit:
+Naming the version is only required if you have set up more than one `damask_env`, but it records which DAMASK the workflow used. Then submit:
 
 ```bash
 matflow go tension_DAMASK_Al.yaml
