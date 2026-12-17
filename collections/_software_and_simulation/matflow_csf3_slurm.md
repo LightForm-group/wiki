@@ -72,30 +72,15 @@ python -c "import damask, damask_parse, defdap, formable; print('ok')"
 
 ## 5. Set up the DAMASK environment
 
-Add a `damask_env` entry by hand to the end of `~/.matflow/configured_envs.yaml`. `matflow env setup damask` writes a command that does not work on the CSF3.
-
-This uses the native DAMASK 3.0.2 build in the Lightform group modules. It runs with the cluster's Open MPI, so it can use several cores, and it is only readable by group members.
-
-```yaml
-- name: damask_env
-  specifiers:
-    version: "3.0.2"
-  setup: |
-    module purge
-    module use --append /mnt/eps01-rds/Fonseca-Lightform/shared/software/modulefiles
-    module load damask/3.0.2
-  executables:
-    - label: damask_grid
-      instances:
-        - parallel_mode:
-          command: DAMASK_grid
-          num_cores: {start: 1, stop: 1, step: 1}
-        - parallel_mode:
-          command: mpirun -n $MATFLOW_RUN_NUM_CORES DAMASK_grid
-          num_cores: {start: 2, stop: 168, step: 1}
+```bash
+matflow env import --remote environments/manchester-CSF3.yaml \
+  --name damask_env \
+  --specifier site manchester-CSF3 \
+  --specifier version "3.0.2" \
 ```
+This adds an environment entry to `~/.matflow/configured_envs.yaml`, which uses a containerised version of DAMASK 3.0.2
+in the Lightform group modules. It runs with the cluster's Open MPI, so it can use multiple cores, and it is only readable by group members.
 
-The `module purge` matters; see [Common problems](#common-problems).
 
 ## 6. Run a demo
 
